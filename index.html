@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#120e0b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Radio">
+<title>Radio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#120e0b; --panel:#1c1612; --panel2:#251d17; --line:#3a2e24;
+  --amber:#ffb347; --amber-dim:#a8682a; --brass:#c9a45c;
+  --text:#f3e6d0; --muted:#9c8a74; --danger:#e5533d;
+  --display:"Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--mono);overscroll-behavior:none}
+body{
+  background:
+    radial-gradient(120% 60% at 50% -10%, #3a2414 0%, transparent 60%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 2px, transparent 2px 7px),
+    var(--bg);
+  user-select:none;-webkit-user-select:none;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.app{display:flex;flex-direction:column;min-height:100%;padding:calc(var(--safe-t) + 14px) 16px calc(var(--safe-b) + 18px)}
+
+/* ---------- Header ---------- */
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.brand{font-family:var(--display);font-weight:800;font-size:30px;letter-spacing:.14em;color:var(--brass);text-shadow:0 0 18px rgba(201,164,92,.25)}
+.brand span{color:var(--amber)}
+.icon-btn{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line)}
+.icon-btn svg{width:22px;height:22px;stroke:var(--brass);fill:none;stroke-width:1.8}
+.icon-btn:active{transform:scale(.94)}
+
+/* ---------- Tuner panel ---------- */
+.tuner{position:relative;border-radius:22px;padding:16px 16px 14px;margin-bottom:16px;
+  background:linear-gradient(180deg,#2a1f17,#1a130e);border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.45)}
+.dial{position:relative;height:46px;border-radius:10px;overflow:hidden;
+  background:linear-gradient(180deg,#f1d9a8,#d8b578);box-shadow:inset 0 2px 8px rgba(0,0,0,.45)}
+.dial.on{background:linear-gradient(180deg,#ffe3a6,#f0b85e);box-shadow:inset 0 2px 8px rgba(0,0,0,.35),0 0 24px rgba(255,179,71,.35)}
+.ticks{position:absolute;inset:0;background:
+  repeating-linear-gradient(90deg,rgba(60,35,15,.55) 0 1px,transparent 1px 8px) bottom/100% 10px no-repeat,
+  repeating-linear-gradient(90deg,rgba(60,35,15,.8) 0 2px,transparent 2px 40px) bottom/100% 18px no-repeat}
+.dial-labels{position:absolute;left:0;right:0;top:6px;display:flex;justify-content:space-between;padding:0 10px;
+  font-size:9px;font-weight:600;color:rgba(60,35,15,.75);letter-spacing:.05em}
+.needle{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#c0271b;border-radius:2px;
+  box-shadow:0 0 6px rgba(192,39,27,.8);left:6%;transition:left .9s cubic-bezier(.3,1.4,.4,1)}
+.now{display:flex;align-items:center;gap:14px;margin-top:14px}
+.now-text{flex:1;min-width:0}
+.status{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#4a3b2e}
+.status.live .dot{background:#ff4b3a;box-shadow:0 0 10px #ff4b3a;animation:blink 1.6s infinite}
+.status.busy .dot{background:var(--amber);animation:blink .6s infinite}
+.status.err .dot{background:var(--danger)}
+@keyframes blink{50%{opacity:.3}}
+.station-name{font-family:var(--display);font-weight:800;font-size:32px;line-height:1.05;margin-top:4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.tuner.playing .station-name{color:var(--amber);text-shadow:0 0 18px rgba(255,179,71,.45)}
+.eq{display:flex;align-items:flex-end;gap:3px;height:26px;margin-top:6px}
+.eq i{width:5px;height:4px;border-radius:2px;background:var(--amber-dim);transition:height .2s}
+.tuner.playing .eq i{background:var(--amber);animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2n){animation-duration:.8s}.eq i:nth-child(3n){animation-duration:1.25s}
+.eq i:nth-child(4n){animation-duration:.65s}.eq i:nth-child(5n){animation-duration:1.4s}
+@keyframes eq{0%,100%{height:4px}50%{height:24px}}
+.power{width:74px;height:74px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#4a3a2c,#1d1510 70%);border:2px solid #5a4632;
+  box-shadow:0 6px 16px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.08)}
+.power svg{width:30px;height:30px;stroke:var(--muted);fill:none;stroke-width:2.2;stroke-linecap:round}
+.tuner.playing .power{border-color:var(--amber);box-shadow:0 0 22px rgba(255,179,71,.35),inset 0 2px 0 rgba(255,255,255,.08)}
+.tuner.playing .power svg{stroke:var(--amber)}
+.power:active{transform:scale(.95)}
+.track{height:18px;margin-top:4px;overflow:hidden;white-space:nowrap;font-size:13px;color:var(--brass);opacity:0;transition:opacity .4s;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 92%,transparent)}
+.track.show{opacity:1}
+.track span{display:inline-block;padding-left:4%}
+.track.scroll span{animation:marquee var(--dur,12s) linear infinite}
+@keyframes marquee{0%,10%{transform:translateX(0)}90%,100%{transform:translateX(var(--shift))}}
+.search{display:flex;gap:8px}
+.search .btn{width:auto;padding:0 18px;flex:none}
+.results{margin-top:10px}
+.res{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.res img{width:38px;height:38px;border-radius:9px;object-fit:cover;background:#0d0a08;flex:none}
+.res .ph{width:38px;height:38px;border-radius:9px;background:#0d0a08;flex:none;display:grid;place-items:center;color:var(--amber-dim);font-family:var(--display);font-weight:800}
+.res .info{flex:1;min-width:0}
+.res .t{font-family:var(--display);font-weight:600;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .m{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.res .sm.add{color:var(--amber)}
+.res .sm.added{color:#73d13d}
+.res-msg{font-size:12px;color:var(--muted);padding:6px 2px}
+
+/* ---------- Station grid ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(118px,1fr);gap:12px;flex:1;max-height:none}
+.tile{position:relative;min-height:118px;max-height:200px;border-radius:20px;padding:14px 14px 12px;text-align:left;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;
+  background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04);
+  transition:transform .12s, border-color .3s, box-shadow .3s}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}
+.tile::after{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;
+  background:radial-gradient(circle,var(--c),transparent 70%);opacity:.18;transition:opacity .3s}
+.tile:active{transform:scale(.96)}
+.tile .num{font-size:11px;letter-spacing:.2em;color:var(--muted)}
+.tile .name{font-family:var(--display);font-weight:800;font-size:27px;line-height:1;position:relative;z-index:1;
+  word-break:break-word;hyphens:auto}
+.tile .mini{position:absolute;right:14px;top:14px;display:flex;gap:2px;align-items:flex-end;height:14px;opacity:0}
+.tile .mini i{width:3px;height:3px;background:var(--c);border-radius:1px;animation:eq .9s ease-in-out infinite}
+.tile .mini i:nth-child(2){animation-duration:.7s}.tile .mini i:nth-child(3){animation-duration:1.1s}
+.tile.active{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 28px color-mix(in srgb,var(--c) 45%,transparent)}
+.tile.active::after{opacity:.45}
+.tile.active .mini{opacity:1}
+.tile.loading .name{animation:blink .8s infinite}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 10px;font-size:13px;line-height:1.6}
+
+/* ---------- Settings ---------- */
+.sheet{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;
+  padding:calc(var(--safe-t) + 14px) 16px calc(var(--safe-b) + 24px);
+  transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.sheet.open{transform:none}
+.sheet h2{font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:.1em;color:var(--brass);margin:0}
+.section-label{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;
+  border-left:6px solid var(--c)}
+.row{display:flex;gap:8px;align-items:center}
+.row + .row{margin-top:8px}
+input[type=text],input[type=url]{flex:1;min-width:0;background:#0d0a08;border:1px solid var(--line);border-radius:10px;
+  color:var(--text);padding:11px 12px;font:inherit;font-size:14px;user-select:text;-webkit-user-select:text}
+input:focus{outline:none;border-color:var(--amber)}
+input.name-in{font-family:var(--display);font-weight:600;font-size:20px;letter-spacing:.02em}
+input[type=color]{width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:10px;background:none;flex:none}
+input[type=color]::-webkit-color-swatch-wrapper{padding:3px}input[type=color]::-webkit-color-swatch{border:0;border-radius:7px}
+.sm{width:42px;height:42px;flex:none;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+  display:grid;place-items:center;font-size:16px;color:var(--muted)}
+.sm:disabled{opacity:.3}
+.sm.del{color:var(--danger)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:14px;
+  background:var(--panel2);border:1px solid var(--line);font-size:14px;letter-spacing:.06em}
+.btn.primary{background:linear-gradient(180deg,#ffc266,#e8962e);color:#2a1606;border:0;font-weight:600}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 24px);transform:translate(-50%,30px);opacity:0;z-index:20;
+  background:#2a1f17;border:1px solid var(--amber-dim);color:var(--text);padding:12px 18px;border-radius:12px;font-size:13px;
+  transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">RAD<span>I</span>O</div>
+    <button class="icon-btn" id="openSettings" aria-label="Einstellungen">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <section class="tuner" id="tuner">
+    <div class="dial" id="dial">
+      <div class="ticks"></div>
+      <div class="dial-labels"><span>87.5</span><span>90</span><span>94</span><span>98</span><span>102</span><span>108</span></div>
+      <div class="needle" id="needle"></div>
+    </div>
+    <div class="now">
+      <div class="now-text">
+        <div class="status" id="status"><span class="dot"></span><span id="statusText">Bereit</span></div>
+        <div class="station-name" id="stationName">Sender wählen</div>
+        <div class="track" id="track"><span id="trackText"></span></div>
+        <div class="eq" id="eq"></div>
+      </div>
+      <button class="power" id="power" aria-label="Start/Stopp">
+        <svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <main class="grid" id="grid"></main>
+</div>
+
+<!-- Settings -->
+<section class="sheet" id="settings" aria-hidden="true">
+  <header>
+    <h2>SENDER</h2>
+    <button class="icon-btn" id="closeSettings" aria-label="Schließen">
+      <svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>
+    </button>
+  </header>
+  <div class="section-label">Sender suchen</div>
+  <form class="search" id="searchForm" autocomplete="off">
+    <input type="text" id="searchInput" placeholder="z. B. Antenne Bayern, Jazz, Klassik …" enterkeyhint="search">
+    <button class="btn primary" type="submit">Suchen</button>
+  </form>
+  <div class="results" id="results"></div>
+
+  <div class="section-label">Meine Sender</div>
+  <div id="stationList"></div>
+  <button class="btn primary" id="addStation">＋ Sender hinzufügen</button>
+
+  <div class="section-label">Sicherung</div>
+  <div class="btn-row">
+    <button class="btn" id="exportBtn">Exportieren</button>
+    <button class="btn" id="importBtn">Importieren</button>
+  </div>
+  <div class="btn-row" style="grid-template-columns:1fr">
+    <button class="btn" id="resetBtn">Standardsender wiederherstellen</button>
+  </div>
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+  <p class="hint">
+    Änderungen werden sofort auf diesem Gerät gespeichert.<br>
+    Streams müssen mit <b>https://</b> beginnen, sonst blockiert der Browser sie.<br>
+    Die Suche nutzt das freie Verzeichnis radio-browser.info und zeigt nur https-Streams.<br>
+    Titelanzeige: klappt nur bei Sendern, deren Server die Titelinfos für Web-Apps freigibt.
+  </p>
+</section>
+
+<div class="toast" id="toast"></div>
+<audio id="player" preload="none" playsinline></audio>
+
+<script>
+(() => {
+'use strict';
+
+const STORE = 'radioapp.stations.v1';
+const LAST  = 'radioapp.last.v1';
+const PALETTE = ['#ff7a45','#ffc53d','#73d13d','#36cfc9','#4096ff','#9254de','#f759ab','#ff4d4f'];
+const DEFAULTS = [
+  { name:'SWR3',            url:'https://liveradio.swr.de/sw282p3/swr3/play.mp3',                         color:'#ff7a45' },
+  { name:'1LIVE',           url:'https://wdr-1live-live.icecastssl.wdr.de/wdr/1live/live/mp3/128/stream.mp3', color:'#ffc53d' },
+  { name:'Deutschlandfunk', url:'https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3',                color:'#4096ff' },
+  { name:'DLF Kultur',      url:'https://st02.sslstream.dlf.de/dlf/02/128/mp3/stream.mp3',                color:'#9254de' },
+  { name:'Bayern 3',        url:'https://dispatcher.rndfnk.com/br/br3/live/mp3/mid',                      color:'#36cfc9' },
+  { name:'NDR 2',           url:'https://icecast.ndr.de/ndr/ndr2/niedersachsen/mp3/128/stream.mp3',       color:'#f759ab' },
+];
+
+const $ = id => document.getElementById(id);
+const audio = $('player');
+const tuner = $('tuner'), grid = $('grid');
+let stations = load();
+let current = -1;          // Index des gewählten Senders
+let wantPlay = false;      // Nutzer möchte, dass etwas läuft
+let retries = 0, retryTimer = null;
+
+// ---------- Persistence ----------
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(STORE)); if(Array.isArray(s)) return s; }catch(e){}
+  return DEFAULTS.map(s => ({...s}));
+}
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(stations)); }catch(e){} }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- UI ----------
+for(let i=0;i<18;i++) $('eq').appendChild(document.createElement('i'));
+
+function renderGrid(){
+  if(!stations.length){
+    grid.innerHTML = '<div class="empty">Noch keine Sender.<br>Tippe oben rechts auf ⚙ und füge Stream-Links hinzu.</div>';
+    return;
+  }
+  grid.innerHTML = stations.map((s,i) => `
+    <button class="tile" data-i="${i}" style="--c:${esc(s.color||PALETTE[i%PALETTE.length])}">
+      <span class="num">${String(i+1).padStart(2,'0')}</span>
+      <span class="mini"><i></i><i></i><i></i></span>
+      <span class="name">${esc(s.name || 'Sender '+(i+1))}</span>
+    </button>`).join('');
+  updateUI();
+}
+
+function setStatus(kind, text){
+  const st = $('status');
+  st.className = 'status ' + (kind||'');
+  $('statusText').textContent = text;
+}
+
+function updateUI(){
+  const playing = wantPlay && current >= 0;
+  tuner.classList.toggle('playing', playing);
+  $('dial').classList.toggle('on', playing);
+  const s = stations[current];
+  const nm = s ? s.name : 'Sender wählen';
+  $('stationName').textContent = nm;
+  $('stationName').style.fontSize = nm.length > 16 ? '22px' : nm.length > 12 ? '26px' : '';
+  const n = stations.length;
+  const pos = current < 0 ? 6 : (n <= 1 ? 50 : 8 + (84 * current / (n-1)));
+  $('needle').style.left = pos + '%';
+  grid.querySelectorAll('.tile').forEach(t => {
+    const i = +t.dataset.i;
+    t.classList.toggle('active', playing && i === current);
+    t.classList.toggle('loading', playing && i === current && tuner.dataset.loading === '1');
+  });
+}
+
+let toastTimer;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ---------- Playback ----------
+function play(i){
+  const s = stations[i];
+  if(!s || !s.url){ toast('Für diesen Sender ist kein Link hinterlegt.'); return; }
+  clearTimeout(retryTimer);
+  if(i !== current) retries = 0;
+  current = i; wantPlay = true;
+  try{ localStorage.setItem(LAST, String(i)); }catch(e){}
+  tuner.dataset.loading = '1';
+  setStatus('busy', 'Verbinde …');
+  // Live-Stream immer frisch laden (kein veralteter Puffer)
+  if(meta.url !== s.url) stopMeta();
+  audio.src = s.url;
+  audio.play().catch(err => {
+    if(err && err.name === 'NotAllowedError'){ setStatus('', 'Antippen zum Starten'); wantPlay = false; }
+    // Netzwerkfehler werden über das "error"-Event behandelt
+  });
+  setMediaSession();
+  updateUI();
+}
+
+function stop(){
+  clearTimeout(retryTimer);
+  stopMeta();
+  wantPlay = false;
+  tuner.dataset.loading = '0';
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+  setStatus('', current >= 0 ? 'Gestoppt' : 'Bereit');
+  if('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+  updateUI();
+}
+
+function step(d){
+  if(!stations.length) return;
+  const base = current < 0 ? 0 : current;
+  play((base + d + stations.length) % stations.length);
+}
+
+function scheduleRetry(){
+  if(!wantPlay) return;
+  if(retries >= 6){ setStatus('err', 'Stream nicht erreichbar'); tuner.dataset.loading='0'; wantPlay=false; updateUI(); return; }
+  const delay = Math.min(2000 * 2**retries, 30000);
+  retries++;
+  setStatus('busy', `Neuverbindung ${retries}/6 …`);
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => wantPlay && play(current), delay);
+}
+
+audio.addEventListener('playing', () => {
+  retries = 0; tuner.dataset.loading = '0';
+  setStatus('live', 'Live');
+  if('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+  startMeta();
+  updateUI();
+});
+audio.addEventListener('waiting', () => { if(wantPlay){ tuner.dataset.loading='1'; setStatus('busy','Puffern …'); updateUI(); } });
+audio.addEventListener('error',   () => { if(wantPlay && audio.getAttribute('src')) scheduleRetry(); });
+audio.addEventListener('ended',   () => { if(wantPlay) scheduleRetry(); });
+audio.addEventListener('stalled', () => {
+  if(!wantPlay) return;
+  const t = audio.currentTime;
+  setTimeout(() => { if(wantPlay && audio.currentTime === t) scheduleRetry(); }, 8000);
+});
+// Pause von außen (z. B. Bluetooth-Taste, Anruf) respektieren
+audio.addEventListener('pause', () => {
+  if(wantPlay && tuner.dataset.loading !== '1' && audio.getAttribute('src') && !audio.ended && audio.error == null){
+    wantPlay = false; stopMeta(); setStatus('', 'Pausiert'); updateUI();
+  }
+});
+window.addEventListener('online', () => { if(wantPlay && audio.paused) play(current); });
+
+// ---------- Titelanzeige (ICY / Icecast) ----------
+const meta = { timer:null, ctrl:null, url:null, title:'' };
+const metaMethod = {};   // url -> 'icecast' | 'icy' | 'none'
+
+function showTrack(t){
+  t = (t || '').trim();
+  if(t === meta.title) return;
+  meta.title = t;
+  const box = $('track'), span = $('trackText');
+  span.textContent = t;
+  box.classList.toggle('show', !!t);
+  box.classList.remove('scroll');
+  requestAnimationFrame(() => {
+    const over = span.scrollWidth - box.clientWidth;
+    if(over > 0){
+      box.style.setProperty('--shift', (-over - 20) + 'px');
+      box.style.setProperty('--dur', Math.max(8, over / 25) + 's');
+      box.classList.add('scroll');
+    }
+  });
+  setMediaSession();
+}
+
+function stopMeta(){
+  clearTimeout(meta.timer); meta.timer = null;
+  if(meta.ctrl){ try{ meta.ctrl.abort(); }catch(e){} meta.ctrl = null; }
+  meta.url = null; showTrack('');
+}
+
+function startMeta(){
+  const s = stations[current]; if(!s) return;
+  if(meta.url === s.url && meta.timer) return;
+  stopMeta(); meta.url = s.url;
+  pollMeta();
+}
+
+async function pollMeta(){
+  const url = meta.url; if(!url || !wantPlay) return;
+  let title = null, method = metaMethod[url];
+  if(method !== 'none'){
+    if(!method || method === 'icecast'){ title = await fromIcecast(url); if(title !== null) method = 'icecast'; }
+    if(title === null && (!method || method === 'icy')){ title = await fromIcy(url); if(title !== null) method = 'icy'; }
+    if(title === null && !metaMethod[url]) method = 'none';
+    metaMethod[url] = method;
+  }
+  if(url !== meta.url) return;               // Sender inzwischen gewechselt
+  if(title !== null) showTrack(cleanTitle(title));
+  if(metaMethod[url] !== 'none') meta.timer = setTimeout(pollMeta, 20000);
+}
+
+function cleanTitle(t){
+  t = String(t).replace(/\s+/g,' ').trim();
+  if(/^(-|unknown|n\/a)$/i.test(t)) return '';
+  const st = stations[current];
+  if(st && t.toLowerCase() === st.name.toLowerCase()) return '';
+  return t;
+}
+
+async function withTimeout(fn, ms){
+  const ctrl = new AbortController(); meta.ctrl = ctrl;
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try{ return await fn(ctrl.signal); } finally { clearTimeout(t); if(meta.ctrl === ctrl) meta.ctrl = null; }
+}
+
+// Icecast-Server liefern oft /status-json.xsl mit CORS-Freigabe
+async function fromIcecast(url){
+  try{
+    const u = new URL(url);
+    return await withTimeout(async sig => {
+      const r = await fetch(u.origin + '/status-json.xsl', { signal:sig, cache:'no-store' });
+      if(!r.ok || !/json/i.test(r.headers.get('content-type') || '')){ try{ r.body && r.body.cancel(); }catch(e){} return null; }
+      const j = await r.json();
+      let src = j && j.icestats && j.icestats.source; if(!src) return null;
+      if(!Array.isArray(src)) src = [src];
+      const hit = src.find(x => x.listenurl && new URL(x.listenurl, u.origin).pathname === u.pathname)
+               || (src.length === 1 ? src[0] : null);
+      if(!hit) return null;
+      const t = hit.title ? (hit.artist ? hit.artist + ' – ' + hit.title : hit.title) : (hit.yp_currently_playing || '');
+      return String(t);
+    }, 6000);
+  }catch(e){ return null; }
+}
+
+// ICY-Metadaten direkt aus dem Stream lesen (nur wenn der Server CORS + icy-metaint freigibt)
+async function fromIcy(url){
+  try{
+    return await withTimeout(async sig => {
+      const r = await fetch(url, { headers:{ 'Icy-MetaData':'1' }, signal:sig, cache:'no-store' });
+      const metaint = parseInt(r.headers.get('icy-metaint'), 10);
+      if(!r.ok || !metaint || !r.body) return null;
+      const reader = r.body.getReader();
+      let buf = new Uint8Array(0);
+      const need = async n => {
+        while(buf.length < n){
+          const { value, done } = await reader.read(); if(done) throw 0;
+          const nb = new Uint8Array(buf.length + value.length); nb.set(buf); nb.set(value, buf.length); buf = nb;
+        }
+      };
+      await need(metaint + 1);
+      const len = buf[metaint] * 16;
+      await need(metaint + 1 + len);
+      reader.cancel().catch(()=>{});
+      const raw = new TextDecoder('utf-8').decode(buf.slice(metaint + 1, metaint + 1 + len));
+      const m = raw.match(/StreamTitle='(.*?)';/);
+      return m ? m[1] : '';
+    }, 10000);
+  }catch(e){ return null; }
+}
+
+// ---------- Media Session (Sperrbildschirm / Kopfhörer) ----------
+function setMediaSession(){
+  if(!('mediaSession' in navigator)) return;
+  const s = stations[current]; if(!s) return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: meta.title || s.name, artist: meta.title ? s.name : 'Live-Radio', album: 'Radio',
+    artwork: [
+      { src:'icons/icon-192.png', sizes:'192x192', type:'image/png' },
+      { src:'icons/icon-512.png', sizes:'512x512', type:'image/png' },
+    ]
+  });
+}
+if('mediaSession' in navigator){
+  const ms = navigator.mediaSession;
+  const h = (a, f) => { try{ ms.setActionHandler(a, f); }catch(e){} };
+  h('play',  () => play(current < 0 ? 0 : current));
+  h('pause', stop);
+  h('stop',  stop);
+  h('nexttrack',     () => step(+1));
+  h('previoustrack', () => step(-1));
+  h('seekbackward', null); h('seekforward', null); h('seekto', null);
+}
+
+// ---------- Events ----------
+grid.addEventListener('click', e => {
+  const t = e.target.closest('.tile'); if(!t) return;
+  const i = +t.dataset.i;
+  if(navigator.vibrate) navigator.vibrate(12);
+  (wantPlay && i === current) ? stop() : play(i);
+});
+$('power').addEventListener('click', () => {
+  if(navigator.vibrate) navigator.vibrate(18);
+  if(wantPlay) return stop();
+  if(current < 0){ const l = +localStorage.getItem(LAST); current = stations[l] ? l : 0; }
+  if(stations.length) play(current); else openSettings();
+});
+
+// ---------- Settings ----------
+const list = $('stationList');
+function renderSettings(){
+  list.innerHTML = stations.map((s,i) => `
+    <div class="card" data-i="${i}" style="--c:${esc(s.color)}">
+      <div class="row">
+        <input class="name-in" type="text" data-k="name" value="${esc(s.name)}" placeholder="Name">
+        <input type="color" data-k="color" value="${esc(s.color||'#ffb347')}" aria-label="Farbe">
+      </div>
+      <div class="row">
+        <input type="url" data-k="url" value="${esc(s.url)}" placeholder="https://…/stream.mp3" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="sm" data-act="up"   ${i===0?'disabled':''} aria-label="Nach oben">▲</button>
+        <button class="sm" data-act="down" ${i===stations.length-1?'disabled':''} aria-label="Nach unten">▼</button>
+        <button class="sm del" data-act="del" aria-label="Löschen">✕</button>
+      </div>
+    </div>`).join('');
+}
+list.addEventListener('input', e => {
+  const k = e.target.dataset.k; if(!k) return;
+  const card = e.target.closest('.card'); const i = +card.dataset.i;
+  stations[i][k] = k === 'url' ? e.target.value.trim() : e.target.value;
+  if(k === 'color') card.style.setProperty('--c', e.target.value);
+  save();
+});
+list.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const i = +b.closest('.card').dataset.i;
+  const act = b.dataset.act;
+  if(act === 'del'){
+    if(!confirm(`„${stations[i].name || 'Sender'}“ löschen?`)) return;
+    if(i === current) stop();
+    stations.splice(i,1);
+    if(current > i) current--; else if(current === i) current = -1;
+  } else {
+    const j = act === 'up' ? i-1 : i+1;
+    [stations[i], stations[j]] = [stations[j], stations[i]];
+    if(current === i) current = j; else if(current === j) current = i;
+  }
+  save(); renderSettings();
+});
+$('addStation').addEventListener('click', () => {
+  stations.push({ name:'', url:'', color: PALETTE[stations.length % PALETTE.length] });
+  save(); renderSettings();
+  const inputs = list.querySelectorAll('.name-in'); inputs[inputs.length-1].focus();
+});
+$('exportBtn').addEventListener('click', async () => {
+  const json = JSON.stringify(stations, null, 2);
+  const file = new File([json], 'radio-sender.json', { type:'application/json' });
+  if(navigator.canShare && navigator.canShare({ files:[file] })){
+    try{ await navigator.share({ files:[file], title:'Radio-Sender' }); return; }catch(e){ if(e.name==='AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    if(!Array.isArray(data)) throw 0;
+    stations = data.filter(s => s && typeof s === 'object').map((s,i) => ({
+      name: String(s.name||''), url: String(s.url||''), color: /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : PALETTE[i%PALETTE.length]
+    }));
+    stop(); current = -1; save(); renderSettings(); toast(`${stations.length} Sender importiert`);
+  }catch(err){ toast('Datei konnte nicht gelesen werden.'); }
+  e.target.value = '';
+});
+$('resetBtn').addEventListener('click', () => {
+  if(!confirm('Alle Sender durch die Standardliste ersetzen?')) return;
+  stop(); current = -1; stations = DEFAULTS.map(s => ({...s})); save(); renderSettings();
+});
+
+// ---------- Sendersuche (radio-browser.info) ----------
+const RB_HOSTS = ['de1.api.radio-browser.info','de2.api.radio-browser.info','fi1.api.radio-browser.info'];
+let lastResults = [];
+async function rbSearch(q){
+  const params = new URLSearchParams({ name:q, limit:'40', hidebroken:'true', order:'clickcount', reverse:'true' });
+  for(const h of RB_HOSTS.sort(() => Math.random() - .5)){
+    try{
+      const r = await fetch(`https://${h}/json/stations/search?${params}`, { cache:'no-store' });
+      if(r.ok) return await r.json();
+    }catch(e){}
+  }
+  throw new Error('offline');
+}
+function pickUrl(st){
+  const c = [st.url_resolved, st.url].filter(Boolean);
+  return c.find(u => /^https:/i.test(u)) || null;
+}
+const res = $('results');
+$('searchForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = $('searchInput').value.trim(); if(q.length < 2) return;
+  $('searchInput').blur();
+  res.innerHTML = '<div class="res-msg">Suche …</div>';
+  try{
+    const data = await rbSearch(q);
+    const seen = new Set();
+    lastResults = data.map(st => ({ st, url:pickUrl(st) }))
+      .filter(x => x.url && !seen.has(x.url) && seen.add(x.url)).slice(0, 25);
+    if(!lastResults.length){ res.innerHTML = '<div class="res-msg">Nichts gefunden (nur https-Streams werden angezeigt).</div>'; return; }
+    res.innerHTML = lastResults.map((x,i) => {
+      const st = x.st;
+      const metaLine = [st.country || st.countrycode, st.codec, st.bitrate ? st.bitrate + ' kbit/s' : '', (st.tags||'').split(',').slice(0,2).join(', ')]
+        .filter(Boolean).join(' · ');
+      const exists = stations.some(s => s.url === x.url);
+      const icon = st.favicon && /^https:/i.test(st.favicon)
+        ? `<img src="${esc(st.favicon)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`
+        : `<div class="ph">${esc((st.name||'?').trim()[0] || '?')}</div>`;
+      return `<div class="res">${icon}
+        <div class="info"><div class="t">${esc(st.name.trim())}</div><div class="m">${esc(metaLine)}</div></div>
+        <button class="sm add ${exists?'added':''}" data-r="${i}" aria-label="Hinzufügen">${exists?'✓':'＋'}</button></div>`;
+    }).join('');
+  }catch(err){
+    res.innerHTML = '<div class="res-msg">Suche nicht erreichbar – bitte Internetverbindung prüfen.</div>';
+  }
+});
+res.addEventListener('click', e => {
+  const b = e.target.closest('[data-r]'); if(!b || b.classList.contains('added')) return;
+  const x = lastResults[+b.dataset.r];
+  stations.push({ name:x.st.name.trim().slice(0,40), url:x.url, color:PALETTE[stations.length % PALETTE.length] });
+  save(); renderSettings();
+  b.classList.add('added'); b.textContent = '✓';
+  toast(`„${x.st.name.trim()}“ hinzugefügt`);
+});
+
+function openSettings(){ renderSettings(); $('settings').classList.add('open'); $('settings').setAttribute('aria-hidden','false'); history.pushState({s:1},''); }
+function closeSettings(fromPop){
+  $('settings').classList.remove('open'); $('settings').setAttribute('aria-hidden','true');
+  stations = stations.filter(s => s.name || s.url);   // leere Einträge verwerfen
+  if(current >= stations.length) current = -1;
+  save(); renderGrid();
+  if(!fromPop && history.state && history.state.s) history.back();
+}
+$('openSettings').addEventListener('click', openSettings);
+$('closeSettings').addEventListener('click', () => closeSettings(false));
+window.addEventListener('popstate', () => { if($('settings').classList.contains('open')) closeSettings(true); }); // Android-Zurück-Taste
+
+// ---------- Init ----------
+const last = +localStorage.getItem(LAST);
+if(stations[last]) current = last;
+renderGrid();
+if(current >= 0){ setStatus('', 'Zuletzt gehört'); }
+
+if('serviceWorker' in navigator && location.protocol !== 'file:'){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+})();
+</script>
+</body>
+</html>
