@@ -1,5 +1,5 @@
 // Cacht nur die App selbst – Radio-Streams laufen immer direkt übers Netz.
-const CACHE = 'radioapp-v2';
+const CACHE = 'radioapp-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

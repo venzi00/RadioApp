@@ -664,6 +664,17 @@ $('openSettings').addEventListener('click', openSettings);
 $('closeSettings').addEventListener('click', () => closeSettings(false));
 window.addEventListener('popstate', () => { if($('settings').classList.contains('open')) closeSettings(true); }); // Android-Zurück-Taste
 
+// ---------- Vollbild ----------
+// Fallback, falls Chrome die App nicht im Vollbild startet: beim ersten Antippen selbst umschalten.
+function goFullscreen(){
+  const d = document, el = d.documentElement;
+  if(d.fullscreenElement || d.webkitFullscreenElement) return;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if(!req) return;                                   // z. B. iPhone: nicht unterstützt
+  try{ const p = req.call(el, { navigationUI:'hide' }); if(p && p.catch) p.catch(()=>{}); }catch(e){}
+}
+document.addEventListener('click', goFullscreen, true);
+
 // ---------- Init ----------
 const last = +localStorage.getItem(LAST);
 if(stations[last]) current = last;
